@@ -1,0 +1,78 @@
+name: deepseek-whale
+version: 0.1.0
+manifest_version: 1
+description: >-
+  DeepSeek 小鯨魚記帳：狀態列顯示 DeepSeek API 餘額與今日已用，每輪對話結束在寵物泡泡裡
+  報本輪消耗；峰谷定價、用量記錄頁、餘額預警與今日預算。移植自 DSH 小鯨魚記帳掛件。
+author: "TCK0423 (Hermes 移植，AI 製作), MeteorNOX (原 DSH 版)"
+license: MIT
+homepage: https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget
+requires_hermes: ">=0.21"
+kind: standalone
+tags: [deepseek, balance, usage, desktop]
+
+provides_tools:
+  - deepseek_balance
+provides_hooks:
+  - post_api_request
+  - post_auxiliary_call
+  - post_llm_call
+  - on_session_end
+  - on_human_input_request
+  - on_human_input_resolved
+
+# 不用 requires_env 擋載入：沒有 key 時記帳照樣運作，只是查不到餘額。
+config_schema:
+  refresh_seconds:
+    type: int
+    default: 60
+    label: 餘額刷新間隔（秒）
+    description: 狀態列與記錄頁自動刷新餘額的間隔，最少 15 秒。
+  currency:
+    type: str
+    choices: [auto, USD, CNY]
+    default: auto
+    label: 幣別
+    description: auto = 跟著 DeepSeek 餘額介面回傳的幣別；國際版帳戶是 USD。改了之後帳本會用新價目表重算。
+  low_balance_warn:
+    type: float
+    default: 0
+    label: 餘額預警（帳戶幣別）
+    description: 餘額低於此值時提醒一次（每天一次）；0 = 關閉。
+  daily_budget:
+    type: float
+    default: 0
+    label: 今日預算（帳戶幣別）
+    description: 今日已用達到此金額時提醒一次；0 = 關閉。
+  turn_cost_bubble:
+    type: bool
+    default: true
+    label: 每輪消耗泡泡
+    description: 每輪對話結束時，在寵物泡泡（沒有寵物時用提示訊息）顯示本輪消耗。
+  turn_cost_seconds:
+    type: int
+    default: 8
+    label: 每輪消耗泡泡顯示秒數
+    description: 1–30 秒。
+  peak_style:
+    type: str
+    choices: [default, liangwen, simple]
+    default: default
+    label: 峰谷文字樣式
+    description: default = 高峰/空閒；liangwen = 梁文峰/梁文谷；simple = 峰/谷
+  press_sound:
+    type: str
+    choices: [duck, fx1, off]
+    default: duck
+    label: RUA 按壓音效
+    description: duck = 小黃鴨；fx1 = 音效1；off = 靜音
+  press_volume:
+    type: float
+    default: 0.6
+    label: RUA 音量
+    description: 0–1。
+  deepseek_api_key:
+    type: secret
+    env: DEEPSEEK_API_KEY
+    label: DeepSeek API Key
+    description: 用來查詢餘額；和 Hermes 的 DeepSeek provider 共用同一個 DEEPSEEK_API_KEY。

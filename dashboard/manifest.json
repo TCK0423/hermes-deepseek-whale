@@ -1,0 +1,7 @@
+{
+  "name": "deepseek-whale",
+  "label": "DeepSeek 小鯨魚",
+  "description": "DeepSeek 餘額與用量記帳的後端路由（供 Desktop 端使用）",
+  "version": "0.1.0",
+  "api": "plugin_api.py"
+}
