@@ -2173,7 +2173,9 @@ export default {
 
     // 素材只抓一次；gateway 還沒就緒時失敗，之後每次成功刷新都會補抓
     const loadAssets = () => {
-      if (!$assets.get())
+      // 素材第一次用到時才從原作者倉庫下載；沒網路時拿到的是空的，下次刷新再試
+      const have = $assets.get()
+      if (!have || !have.dsniang)
         ctx
           .rest('/assets')
           .then(a => {

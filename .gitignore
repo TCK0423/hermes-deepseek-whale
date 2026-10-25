@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# 原作者的美術素材不在 MIT 授權範圍內，不放進倉庫；執行時從原倉庫下載到 plugin-data 快取
+assets/
+icon.png
+.asset-cache/
