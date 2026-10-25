@@ -34,7 +34,7 @@ agent 端（Python hook／工具／斜線指令）＋ 後端路由（`dashboard/
 1. 把這個倉庫放到 `$HERMES_HOME/plugins/deepseek-whale/`（資料夾名稱必須是 `deepseek-whale`）：
 
    ```bash
-   git clone https://github.com/<你的帳號>/<倉庫名稱>.git "$HERMES_HOME/plugins/deepseek-whale"
+   git clone https://github.com/TCK0423/hermes-deepseek-whale.git "$HERMES_HOME/plugins/deepseek-whale"
    ```
 
 2. 啟用 Python 端（記帳 hook、後端路由）：

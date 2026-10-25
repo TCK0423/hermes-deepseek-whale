@@ -2,11 +2,11 @@ name: deepseek-whale
 version: 0.1.0
 manifest_version: 1
 description: >-
-  DeepSeek 小鯨魚記帳：狀態列顯示 DeepSeek API 餘額與今日已用，每輪對話結束在寵物泡泡裡
-  報本輪消耗；峰谷定價、用量記錄頁、餘額預警與今日預算。移植自 DSH 小鯨魚記帳掛件。
+  DeepSeek 小鯨魚記帳：浮動 DS 娘挂件與可自訂的泡泡系統，顯示 DeepSeek API 餘額、今日已用、
+  每輪消耗與提問／授權提醒；峰谷定價、用量記錄頁、餘額預警與今日預算。移植自 DSH 小鯨魚記帳掛件（AI 製作）。
 author: "TCK0423 (Hermes 移植，AI 製作), MeteorNOX (原 DSH 版)"
 license: MIT
-homepage: https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget
+homepage: https://github.com/TCK0423/hermes-deepseek-whale
 requires_hermes: ">=0.21"
 kind: standalone
 tags: [deepseek, balance, usage, desktop]
