@@ -85,4 +85,8 @@ deepseek-whale/
 ## 授權
 
 - **程式碼**：MIT（見 [`LICENSE`](LICENSE)）。移植自 MeteorNOX 的原版（同為 MIT），保留原作者的版權聲明。
-<!--ASSETS_LICENSE-->
+- **圖片與音效（DS 娘、摸頭動圖、按壓音效、提示音等）**：屬於原作者，**不在 MIT 範圍內**
+  （見原倉庫的 [PROVENANCE.md](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/blob/main/PROVENANCE.md)），
+  所以**本倉庫不附帶**。插件第一次用到時，會從原作者的公開倉庫（鎖定特定 commit）下載到本機的
+  `$HERMES_HOME/plugin-data/deepseek-whale/assets/`，並核對 SHA-256。沒有網路時 DS 娘會顯示成 🐋、不播音效，其他功能照常。
+  也可以自己把圖片、音效放進插件資料夾的 `assets/`（檔名見 `dashboard/plugin_api.py` 的 `_ASSETS`），會優先使用。
