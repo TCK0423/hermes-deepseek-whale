@@ -54,13 +54,24 @@ def _broadcast(event: str, payload: dict, *, durable: bool = False) -> None:
             logger.warning("deepseek-whale: 廣播 %s 失敗，改由 Desktop 輪詢補上", event, exc_info=True)
 
 
-_session_dbs: dict = {}  # HERMES_HOME → 唯讀 SessionDB（不能跨 profile 共用）
+_session_dbs: dict = {}  # HERMES_HOME → 唯讀 SessionDB（只給舊版 Hermes 用；不能跨 profile 共用）
 
 
 def _session_title(session_id: str) -> str:
     """hook 給的是存檔用的 session id；Desktop 端的 session.title 要的是執行中的 id，
-    所以在這裡直接讀 state.db 的標題。讀不到就回空字串，Desktop 端再退回「當前對話」。"""
+    所以在這裡直接讀標題。讀不到就回空字串，Desktop 端再退回「當前對話」。"""
     if not session_id:
+        return ""
+    try:
+        # Hermes 1.0 起：官方的儲存介面（目前 profile 的共用連線）。
+        # 1.0 的 SessionDB 已移除 get_session_title，而且 SessionDB 本身標為淘汰。
+        from persistence_assembly import open_persistence, profile_scope
+
+        return open_persistence(profile_scope()).sessions.get_title(session_id) or ""
+    except ImportError:
+        pass  # 舊版 Hermes（0.2x）沒有 persistence_assembly，往下用 SessionDB
+    except Exception:
+        logger.debug("deepseek-whale: 讀對話標題失敗", exc_info=True)
         return ""
     try:
         from hermes_constants import get_hermes_home

@@ -276,8 +276,8 @@ function boing(el) {
 const HEAD_ZONE = 0.45 // 按在圖片上方 45% = 頭：摸頭模式（不拖曳），來回摸會一直ㄉㄨㄞ
 const RUB_STEP = 22 // 摸頭每移動多少 px 彈一下
 const RUB_MIN_MS = 110 // 兩下之間最短間隔
-function inHead(e) {
-  const r = e.currentTarget.getBoundingClientRect()
+function inHead(e, el = e.currentTarget) {
+  const r = el.getBoundingClientRect()
   return (e.clientY - r.top) / r.height < HEAD_ZONE
 }
 
@@ -1251,6 +1251,9 @@ function FloatingWhale({ refresh }) {
   const lastTotal = useRef(null)
   const lastClickRefresh = useRef(0)
   const mountedAt = useRef(Date.now())
+  const shellRef = useRef(null)
+  const downRef = useRef(null)
+  const [inPopover, setInPopover] = useState(false)
 
   useEffect(() => preloadSounds(assets), [assets])
 
@@ -1258,6 +1261,30 @@ function FloatingWhale({ refresh }) {
   useLayoutEffect(() => {
     const r = probeRef.current && probeRef.current.getBoundingClientRect()
     if (r && (r.left || r.top)) setOff({ x: r.left, y: r.top })
+  }, [])
+
+  // Hermes 1.0 新介面：狀態列收起時，插件項目會改放進側欄的「System」彈出視窗。
+  // DS 娘在那裡會被彈出視窗的動畫與裁切困住，所以那一份不畫（狀態列打開時才有 DS 娘）。
+  useLayoutEffect(() => {
+    const el = shellRef.current
+    setInPopover(!!(el && el.closest && el.closest('[data-slot="portal-system-status"], [data-slot="sidebar-status"]')))
+  }, [])
+
+  // Hermes 1.0 新介面：狀態列項目包在可拖曳排序的 chip 裡，chip 在 React 捕獲階段就接走按壓，
+  // 拖 DS 娘會連 chip 一起拖（chip 被加上 transform，fixed 定位失效、DS 娘亂跳）。
+  // 在 window 捕獲階段先攔下按在挂件上的 pointerdown：React 和 chip 都收不到，
+  // 之後的 move / up 因為 setPointerCapture 照常送到 DS 娘本體。舊介面也走同一條路。
+  useEffect(() => {
+    const onDown = e => {
+      const shell = shellRef.current
+      if (!shell || !(e.target instanceof Node) || !shell.contains(e.target)) return
+      e.stopPropagation()
+      const body = bodyRef.current
+      const onButton = e.target instanceof Element && e.target.closest('button')
+      if (body && body.contains(e.target) && !onButton && downRef.current) downRef.current(e)
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    return () => window.removeEventListener('pointerdown', onDown, true)
   }, [])
 
   const pos = drag || settlePos(prefs.pos, W, prefs.snapOn, prefs.snapZones)
@@ -1301,14 +1328,16 @@ function FloatingWhale({ refresh }) {
 
   const settings = s && s.settings
   // 按在頭上 = 摸頭模式（不拖曳，來回摸一直ㄉㄨㄞ）；按在身體 = 點擊 / 拖曳
+  // 由 window 捕獲階段的原生 pointerdown 呼叫（見上方 useEffect），不是 React 事件
   const onPointerDown = e => {
-    e.stopPropagation()
-    if (e.button !== 0) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    press.current = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, left: pos.left, top: pos.top, moved: false, head: inHead(e), dist: 0, last: 0, boings: 0 }
+    const body = bodyRef.current
+    if (e.button !== 0 || !body) return
+    body.setPointerCapture(e.pointerId)
+    press.current = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, left: pos.left, top: pos.top, moved: false, head: inHead(e, body), dist: 0, last: 0, boings: 0 }
     squash(bodyRef.current)
     playSound(assets, settings, 'press')
   }
+  downRef.current = onPointerDown
   const onPointerMove = e => {
     const p = press.current
     if (!p) return
@@ -1362,7 +1391,11 @@ function FloatingWhale({ refresh }) {
     setMenu({ x: e.clientX, y: e.clientY })
   }
 
-  if (!prefs.visible) return h('span', { ref: probeRef, style: { position: 'fixed', left: 0, top: 0, width: 0, height: 0 } })
+  // 新介面的狀態列 chip 會給「直接子元素」加背景、內距、圓角（portal-status-bar.css）。
+  // 外殼用 display: contents 不產生方框，那些樣式就畫不出來；字型等可繼承的屬性照常往下傳。
+  const shellStyle = { display: 'contents', background: 'none', padding: 0, border: 0 }
+  if (!prefs.visible || inPopover)
+    return h('span', { ref: shellRef, style: shellStyle }, h('span', { ref: probeRef, style: { position: 'fixed', left: 0, top: 0, width: 0, height: 0 } }))
 
   const img = roleImg(prefs, roles, assets)
   // 泡泡放大時以尾巴的小泡泡 (442, 646) 為錨點往左上長，尾巴始終對著 DS 娘的頭
@@ -1372,8 +1405,8 @@ function FloatingWhale({ refresh }) {
   const bubbleTop = (646 / 1026) * W * (1 - bs)
 
   return h(
-    Fragment,
-    null,
+    'span',
+    { ref: shellRef, 'data-deepseek-whale-shell': '', style: shellStyle },
     h('span', { ref: probeRef, style: { position: 'fixed', left: 0, top: 0, width: 0, height: 0, pointerEvents: 'none' } }),
     h(
       'div',
@@ -1406,7 +1439,6 @@ function FloatingWhale({ refresh }) {
       h(
         'div',
         {
-          onPointerDown,
           onPointerMove,
           onPointerUp,
           onPointerCancel: () => ((press.current = null), rebound(bodyRef.current), setDrag(null)),
